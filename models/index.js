@@ -71,6 +71,80 @@ Object.keys(db).forEach((modelName) => {
   }
 });
 
+const { User, Category, Event, Registration, Announcement } = db;
+
+// 1. Category <-> Event (1:M)
+Category.hasMany(Event, {
+  foreignKey: "category_id",
+  as: "events",
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+});
+Event.belongsTo(Category, {
+  foreignKey: "category_id",
+  as: "category",
+});
+
+// 2. User (Organizer) <-> Event (1:M)
+User.hasMany(Event, {
+  foreignKey: "organizer_id",
+  as: "organized_events",
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+});
+Event.belongsTo(User, {
+  foreignKey: "organizer_id",
+  as: "organizer",
+});
+
+// 3. User (Participant) <-> Registration (1:M)
+User.hasMany(Registration, {
+  foreignKey: "user_id",
+  as: "registrations",
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+});
+Registration.belongsTo(User, {
+  foreignKey: "user_id",
+  as: "participant",
+});
+
+// 4. Event <-> Registration (1:M)
+Event.hasMany(Registration, {
+  foreignKey: "event_id",
+  as: "registrations",
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+});
+Registration.belongsTo(Event, {
+  foreignKey: "event_id",
+  as: "event",
+});
+
+// 5. Event <-> Announcement (1:M)
+Event.hasMany(Announcement, {
+  foreignKey: "event_id",
+  as: "announcements",
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+});
+Announcement.belongsTo(Event, {
+  foreignKey: "event_id",
+  as: "event",
+});
+
+// 6. User (Organizer) <-> Announcement (1:M)
+User.hasMany(Announcement, {
+  foreignKey: "created_by",
+  as: "announcements",
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+});
+Announcement.belongsTo(User, {
+  foreignKey: "created_by",
+  as: "author",
+});
+
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 
