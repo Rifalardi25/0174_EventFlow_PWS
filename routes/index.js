@@ -3,6 +3,7 @@ const authRoutes = require("./authRoutes");
 const categoryRoutes = require("./categoryRoutes");
 const eventRoutes = require("./eventRoutes");
 const registrationRoutes = require("./registrationRoutes");
+const userRoutes = require("./userRoutes");
 const { sendSuccess } = require("../utils/response");
 
 const router = express.Router();
@@ -23,5 +24,6 @@ router.use("/auth", authRoutes);
 router.use("/categories", categoryRoutes);
 router.use("/events", eventRoutes);
 router.use("/registrations", registrationRoutes);
+router.use("/users", userRoutes);
 
 module.exports = router;
