@@ -1,9 +1,21 @@
 ﻿const express = require("express");
 const eventController = require("../controllers/eventController");
-const { authenticate, authorizeRoles } = require("../middlewares/auth");
+const {
+  authenticate,
+  optionalAuthenticate,
+  authorizeRoles,
+} = require("../middlewares/auth");
 const validateUuidParam = require("../middlewares/validateUuid");
 
 const router = express.Router();
+
+router.get("/", optionalAuthenticate, eventController.listEvents);
+router.get(
+  "/:id",
+  optionalAuthenticate,
+  validateUuidParam("id"),
+  eventController.getEventById
+);
 
 router.post(
   "/",

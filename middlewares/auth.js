@@ -62,6 +62,21 @@ async function authenticate(req, res, next) {
   }
 }
 
+async function optionalAuthenticate(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (
+    authHeader === undefined ||
+    authHeader === null ||
+    (typeof authHeader === "string" && authHeader.trim() === "")
+  ) {
+    req.user = null;
+    return next();
+  }
+
+  return authenticate(req, res, next);
+}
+
 function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {
@@ -85,5 +100,6 @@ function authorizeRoles(...allowedRoles) {
 
 module.exports = {
   authenticate,
+  optionalAuthenticate,
   authorizeRoles,
 };

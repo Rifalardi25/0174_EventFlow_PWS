@@ -1,15 +1,28 @@
 ﻿const crypto = require("crypto");
-const { Op } = require("sequelize");
+const { Op, fn, col } = require("sequelize");
 const { Event, Category, User, Registration } = require("../models");
 const AppError = require("../utils/appError");
 const { sendSuccess } = require("../utils/response");
-const { isValidUUID, slugify } = require("../utils/validator");
+const {
+  isValidUUID,
+  parsePagination,
+  buildPaginationMeta,
+  slugify,
+} = require("../utils/validator");
 
 const EVENT_TYPES = ["offline", "online", "hybrid"];
 const EVENT_STATUSES = ["draft", "open", "closed", "completed", "cancelled"];
 const ALLOWED_CREATE_STATUSES = ["draft", "open"];
 const TERMINAL_STATUSES = ["completed", "cancelled"];
 const ACTIVE_REGISTRATION_STATUSES = ["registered", "attended"];
+const ALLOWED_SORT_FIELDS = [
+  "start_time",
+  "registration_deadline",
+  "created_at",
+  "title",
+  "quota",
+];
+const ALLOWED_SORT_ORDERS = ["asc", "desc"];
 
 const ALLOWED_STATUS_TRANSITIONS = {
   draft: ["open", "cancelled"],
@@ -38,6 +51,48 @@ function isPlainObject(value) {
 
 function hasOwn(obj, key) {
   return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function escapeLikePattern(value) {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+function readSingleQueryString(query, fieldName, errors) {
+  const value = query[fieldName];
+  if (value === undefined) {
+    return null;
+  }
+
+  if (typeof value !== "string") {
+    errors.push({
+      field: fieldName,
+      message: `Parameter ${fieldName} harus berupa teks tunggal`,
+    });
+    return null;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
+}
+
+function parseBooleanQuery(rawValue, fieldName, errors) {
+  if (rawValue === null) {
+    return null;
+  }
+
+  const lower = rawValue.toLowerCase();
+  if (lower === "true") {
+    return true;
+  }
+  if (lower === "false") {
+    return false;
+  }
+
+  errors.push({
+    field: fieldName,
+    message: `Parameter ${fieldName} harus bernilai true atau false`,
+  });
+  return null;
 }
 
 function parseDateInput(value, fieldName, errors) {
@@ -116,6 +171,32 @@ async function countActiveRegistrations(eventId) {
   });
 }
 
+async function countActiveRegistrationsMap(eventIds) {
+  const countMap = new Map();
+  if (!Array.isArray(eventIds) || eventIds.length === 0) {
+    return countMap;
+  }
+
+  const groupedCounts = await Registration.findAll({
+    attributes: [
+      "event_id",
+      [fn("COUNT", col("id")), "active_count"],
+    ],
+    where: {
+      event_id: { [Op.in]: eventIds },
+      status: { [Op.in]: ACTIVE_REGISTRATION_STATUSES },
+    },
+    group: ["event_id"],
+    raw: true,
+  });
+
+  for (const row of groupedCounts) {
+    countMap.set(row.event_id, Number.parseInt(row.active_count, 10) || 0);
+  }
+
+  return countMap;
+}
+
 async function resolveUniqueAutoSlug(baseSlug) {
   const cleanBase = baseSlug.slice(0, 150).replace(/-+$/g, "");
   let candidate = cleanBase;
@@ -164,6 +245,242 @@ function assertEventOwnership(event, userId) {
       "Anda tidak memiliki izin untuk mengelola event milik organizer lain",
       403
     );
+  }
+}
+
+async function listEvents(req, res, next) {
+  try {
+    const { page, limit, offset } = parsePagination(req.query, 10, 100);
+    const errors = [];
+
+    const search = readSingleQueryString(req.query, "search", errors);
+    const categoryId = readSingleQueryString(req.query, "category_id", errors);
+    const categorySlug = readSingleQueryString(req.query, "category", errors);
+    const organizerId = readSingleQueryString(
+      req.query,
+      "organizer_id",
+      errors
+    );
+    const eventType = readSingleQueryString(req.query, "event_type", errors);
+    const status = readSingleQueryString(req.query, "status", errors);
+    const upcomingRaw = readSingleQueryString(req.query, "upcoming", errors);
+    const mineRaw = readSingleQueryString(req.query, "mine", errors);
+    const sortByRaw = readSingleQueryString(req.query, "sort_by", errors);
+    const sortOrderRaw = readSingleQueryString(req.query, "sort_order", errors);
+
+    if (categoryId && !isValidUUID(categoryId)) {
+      errors.push({
+        field: "category_id",
+        message: "Parameter category_id harus berupa UUID yang valid",
+      });
+    }
+
+    if (organizerId && !isValidUUID(organizerId)) {
+      errors.push({
+        field: "organizer_id",
+        message: "Parameter organizer_id harus berupa UUID yang valid",
+      });
+    }
+
+    if (eventType && !EVENT_TYPES.includes(eventType)) {
+      errors.push({
+        field: "event_type",
+        message: `Parameter event_type harus salah satu dari: ${EVENT_TYPES.join(", ")}`,
+      });
+    }
+
+    if (status && !EVENT_STATUSES.includes(status)) {
+      errors.push({
+        field: "status",
+        message: `Parameter status harus salah satu dari: ${EVENT_STATUSES.join(", ")}`,
+      });
+    }
+
+    const upcoming = parseBooleanQuery(upcomingRaw, "upcoming", errors);
+    const mine = parseBooleanQuery(mineRaw, "mine", errors);
+
+    const sortBy = sortByRaw || "start_time";
+    if (!ALLOWED_SORT_FIELDS.includes(sortBy)) {
+      errors.push({
+        field: "sort_by",
+        message: `Parameter sort_by harus salah satu dari: ${ALLOWED_SORT_FIELDS.join(", ")}`,
+      });
+    }
+
+    const sortOrderNormalized = sortOrderRaw ? sortOrderRaw.toLowerCase() : "asc";
+    if (!ALLOWED_SORT_ORDERS.includes(sortOrderNormalized)) {
+      errors.push({
+        field: "sort_order",
+        message: "Parameter sort_order harus bernilai asc atau desc",
+      });
+    }
+
+    if (errors.length > 0) {
+      throw new AppError("Parameter pencarian event tidak valid", 400, errors);
+    }
+
+    const isOrganizer = Boolean(req.user && req.user.role === "organizer");
+
+    if (mine === true) {
+      if (!req.user) {
+        throw new AppError(
+          "Autentikasi organizer diperlukan untuk melihat daftar event milik sendiri",
+          401
+        );
+      }
+      if (!isOrganizer) {
+        throw new AppError(
+          "Hanya organizer yang dapat menggunakan filter mine=true",
+          403
+        );
+      }
+    }
+
+    if (status === "draft") {
+      if (!req.user) {
+        throw new AppError(
+          "Autentikasi organizer diperlukan untuk melihat event berstatus draft",
+          401
+        );
+      }
+      if (!isOrganizer) {
+        throw new AppError(
+          "Anda tidak memiliki izin untuk melihat event berstatus draft",
+          403
+        );
+      }
+    }
+
+    const andConditions = [];
+
+    if (status === "draft") {
+      andConditions.push({
+        status: "draft",
+        organizer_id: req.user.id,
+      });
+    } else if (status) {
+      andConditions.push({ status });
+    } else if (isOrganizer) {
+      andConditions.push({
+        [Op.or]: [
+          { status: { [Op.ne]: "draft" } },
+          { status: "draft", organizer_id: req.user.id },
+        ],
+      });
+    } else {
+      andConditions.push({ status: { [Op.ne]: "draft" } });
+    }
+
+    if (mine === true) {
+      andConditions.push({ organizer_id: req.user.id });
+    }
+
+    if (organizerId) {
+      andConditions.push({ organizer_id: organizerId });
+    }
+
+    if (categoryId) {
+      andConditions.push({ category_id: categoryId });
+    }
+
+    if (eventType) {
+      andConditions.push({ event_type: eventType });
+    }
+
+    if (upcoming === true) {
+      andConditions.push({ start_time: { [Op.gt]: new Date() } });
+    } else if (upcoming === false) {
+      andConditions.push({ start_time: { [Op.lte]: new Date() } });
+    }
+
+    if (search) {
+      const pattern = `%${escapeLikePattern(search)}%`;
+      andConditions.push({
+        [Op.or]: [
+          { title: { [Op.iLike]: pattern } },
+          { description: { [Op.iLike]: pattern } },
+          { location: { [Op.iLike]: pattern } },
+        ],
+      });
+    }
+
+    const include = EVENT_INCLUDE.map((item) => {
+      if (item.as === "category" && categorySlug) {
+        return {
+          ...item,
+          where: { slug: categorySlug.toLowerCase() },
+          required: true,
+        };
+      }
+      return item;
+    });
+
+    const sortOrder = sortOrderNormalized.toUpperCase();
+    const order =
+      sortBy === "created_at"
+        ? [
+            ["created_at", sortOrder],
+            ["id", "ASC"],
+          ]
+        : [
+            [sortBy, sortOrder],
+            ["created_at", "DESC"],
+          ];
+
+    const { rows, count } = await Event.findAndCountAll({
+      where: andConditions.length > 0 ? { [Op.and]: andConditions } : {},
+      include,
+      order,
+      limit,
+      offset,
+      distinct: true,
+    });
+
+    const countMap = await countActiveRegistrationsMap(rows.map((row) => row.id));
+    const data = rows.map((row) =>
+      serializeEvent(row, countMap.get(row.id) || 0)
+    );
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: "Daftar event berhasil diambil",
+      data,
+      meta: buildPaginationMeta(count, page, limit),
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getEventById(req, res, next) {
+  try {
+    const event = await Event.findByPk(req.params.id, {
+      include: EVENT_INCLUDE,
+    });
+
+    if (!event) {
+      throw new AppError("Event tidak ditemukan", 404);
+    }
+
+    const isOwnerOrganizer = Boolean(
+      req.user &&
+        req.user.role === "organizer" &&
+        event.organizer_id === req.user.id
+    );
+
+    if (event.status === "draft" && !isOwnerOrganizer) {
+      throw new AppError("Event tidak ditemukan", 404);
+    }
+
+    const activeRegistrations = await countActiveRegistrations(event.id);
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: "Detail event berhasil diambil",
+      data: serializeEvent(event, activeRegistrations),
+    });
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -738,6 +1055,8 @@ async function deleteEvent(req, res, next) {
 }
 
 module.exports = {
+  listEvents,
+  getEventById,
   createEvent,
   updateEvent,
   updateEventStatus,
