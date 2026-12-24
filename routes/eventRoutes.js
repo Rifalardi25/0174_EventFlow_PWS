@@ -1,6 +1,7 @@
 ﻿const express = require("express");
 const eventController = require("../controllers/eventController");
 const registrationController = require("../controllers/registrationController");
+const announcementRoutes = require("./announcementRoutes");
 const {
   authenticate,
   optionalAuthenticate,
@@ -11,6 +12,8 @@ const validateUuidParam = require("../middlewares/validateUuid");
 const router = express.Router();
 
 router.get("/", optionalAuthenticate, eventController.listEvents);
+
+router.use("/:eventId/announcements", announcementRoutes);
 
 router.get(
   "/:id/registrations",
