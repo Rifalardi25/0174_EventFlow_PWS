@@ -86,7 +86,7 @@
     PaginationMeta: {
       type: "object",
       properties: {
-        page: { type: "integer", example: 1 },
+        current_page: { type: "integer", example: 1 },
         limit: { type: "integer", example: 10 },
         total_items: { type: "integer", example: 6 },
         total_pages: { type: "integer", example: 1 },
