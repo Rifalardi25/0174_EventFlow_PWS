@@ -19,6 +19,26 @@
         format: "uuid",
       },
     },
+    EventIdPathParam: {
+      name: "eventId",
+      in: "path",
+      required: true,
+      description: "UUID v4 milik event induk.",
+      schema: {
+        type: "string",
+        format: "uuid",
+      },
+    },
+    AnnouncementIdPathParam: {
+      name: "announcementId",
+      in: "path",
+      required: true,
+      description: "UUID v4 milik pengumuman event.",
+      schema: {
+        type: "string",
+        format: "uuid",
+      },
+    },
     PageQuery: {
       name: "page",
       in: "query",
@@ -149,6 +169,22 @@
         },
       },
     },
+    EventBriefSummary: {
+      type: "object",
+      properties: {
+        id: { type: "string", format: "uuid" },
+        title: {
+          type: "string",
+          example: "Workshop REST API Modern dengan Node.js dan PostgreSQL",
+        },
+        slug: { type: "string", example: "demo-workshop-rest-api-nodejs" },
+        status: {
+          type: "string",
+          enum: ["draft", "open", "closed", "completed", "cancelled"],
+          example: "open",
+        },
+      },
+    },
     Event: {
       type: "object",
       properties: {
@@ -233,6 +269,10 @@
           nullable: true,
           allOf: [{ $ref: "#/components/schemas/OrganizerSummary" }],
         },
+        event: {
+          nullable: true,
+          allOf: [{ $ref: "#/components/schemas/EventBriefSummary" }],
+        },
         created_at: { type: "string", format: "date-time" },
         updated_at: { type: "string", format: "date-time" },
       },
@@ -248,7 +288,8 @@
       },
     },
     Unauthorized: {
-      description: "Token autentikasi tidak tersedia, tidak valid, atau kedaluwarsa",
+      description:
+        "Token autentikasi tidak tersedia, tidak valid, atau kedaluwarsa",
       content: {
         "application/json": {
           schema: { $ref: "#/components/schemas/ErrorResponse" },
@@ -256,7 +297,8 @@
       },
     },
     Forbidden: {
-      description: "Akses ditolak karena peran tidak sesuai, akun nonaktif, atau bukan pemilik resource",
+      description:
+        "Akses ditolak karena peran tidak sesuai, akun nonaktif, atau bukan pemilik resource",
       content: {
         "application/json": {
           schema: { $ref: "#/components/schemas/ErrorResponse" },

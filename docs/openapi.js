@@ -1,6 +1,8 @@
 ﻿const components = require("./components");
 const systemAndAuthPaths = require("./paths/systemAndAuth");
 const categoryPaths = require("./paths/categories");
+const eventPaths = require("./paths/events");
+const announcementPaths = require("./paths/announcements");
 
 function buildOpenApiSpec(serverUrl) {
   const servers = [];
@@ -27,13 +29,35 @@ function buildOpenApiSpec(serverUrl) {
     },
     servers,
     tags: [
-      { name: "System", description: "Informasi layanan dan pemeriksaan kesehatan API" },
-      { name: "Auth", description: "Registrasi, login, rotasi refresh token, logout, dan profil token aktif" },
-      { name: "Categories", description: "Katalog dan pengelolaan kategori event kampus" },
+      {
+        name: "System",
+        description: "Informasi layanan dan pemeriksaan kesehatan API",
+      },
+      {
+        name: "Auth",
+        description:
+          "Registrasi, login, rotasi refresh token, logout, dan profil token aktif",
+      },
+      {
+        name: "Categories",
+        description: "Katalog dan pengelolaan kategori event kampus",
+      },
+      {
+        name: "Events",
+        description:
+          "Katalog event publik, pengelolaan jadwal, kuota, dan transisi status event",
+      },
+      {
+        name: "Announcements",
+        description:
+          "Pengumuman resmi per event dengan prioritas penyematan (pinned)",
+      },
     ],
     paths: {
       ...systemAndAuthPaths,
       ...categoryPaths,
+      ...eventPaths,
+      ...announcementPaths,
     },
     components,
   };
