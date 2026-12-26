@@ -31,6 +31,7 @@ describe("Kontrak pra-rilis (preflight) dan alur kerja GitHub Actions CI", () =>
     assert.ok(raw.includes("npm run test:integration"));
     assert.ok(raw.includes("npm run seed"));
     assert.ok(raw.includes("npm run seed:demo"));
+    assert.ok(raw.includes("npm run smoke"));
   });
 
   it("package-lock.json tersedia agar instalasi npm ci di GitHub Actions bersifat deterministik", () => {

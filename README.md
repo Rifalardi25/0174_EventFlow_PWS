@@ -42,6 +42,7 @@ EventFlow adalah layanan REST API manajemen kegiatan kampus berbasis **Node.js 2
 ??? models/                      # 5 model Sequelize dimuat statis untuk kompatibilitas bundler Vercel
 ??? postman/                     # Postman Collection v2.1 dan file environment lokal serta produksi
 ??? routes/                      # Router Express modular dan rute dokumentasi Swagger UI
+??? scripts/                     # Skrip audit pra-rilis (preflight) dan live smoke test pasca-deployment
 ??? seeders/                     # Seeder fondasi produksi (seed) dan data demo presentasi (seed:demo)
 ??? tests/
 ?   ??? unit/                    # Uji unit keamanan, validator, dan kesiapan serverless
@@ -217,12 +218,13 @@ Seluruh rangkaian pengujian dibangun menggunakan `node:test` dan `node:assert/st
 
 | Perintah | Cakupan Pengujian | Membutuhkan Database |
 | :--- | :--- | :--- |
-| `npm test` | Seluruh *unit test* dan *contract test* (34 pengujian: keamanan, validator, *serverless*, OpenAPI, Postman, *preflight*) | Tidak |
+| `npm test` | Seluruh *unit test* dan *contract test* (37 pengujian: keamanan, validator, *serverless*, *smoke*, OpenAPI, Postman, *preflight*) | Tidak |
 | `npm run test:unit` | Uji unit `middlewares/security`, `utils/validator`, `utils/appError`, dan konfigurasi Vercel | Tidak |
 | `npm run test:contract` | Audit paritas dua arah 37 rute Express terhadap OpenAPI 3.0.3 dan Postman Collection | Tidak |
 | `npm run test:integration` | Uji E2E lintas modul termasuk perebutan kuota paralel dan revokasi token (13 pengujian) | Ya |
-| `npm run test:all` | Eksekusi menyeluruh seluruh 47 pengujian dalam 8 *suite* secara berurutan | Ya |
+| `npm run test:all` | Eksekusi menyeluruh seluruh 50 pengujian dalam 9 *suite* secara berurutan | Ya |
 | `npm run check:preflight` | Audit sintaksis seluruh berkas `.js`, bebas UTF-8 BOM, `.gitignore`, kebersihan rahasia, dan paritas `README.md` | Tidak |
+| `npm run smoke` | Menjalankan *live smoke test* 8 titik baca-saja terhadap server lokal atau URL produksi (`SMOKE_BASE_URL`) | Ya (lokal) / Remote |
 
 ## Pengujian Manual dengan Postman
 
@@ -236,14 +238,14 @@ Seluruh rangkaian pengujian dibangun menggunakan `node:test` dan `node:assert/st
 Repositori ini dilengkapi alur kerja otomatis pada `.github/workflows/ci.yml` yang berjalan pada setiap *push* dan *pull request* ke cabang `main` (serta dapat dipicu manual lewat `workflow_dispatch`):
 
 1. **Tahap 1 (`preflight-and-unit`):** Memasang dependensi deterministik via `npm ci` pada Node.js 22, lalu menjalankan `npm run check:preflight` dan `npm test`.
-2. **Tahap 2 (`integration-e2e`):** Menyalakan kontainer `postgres:16-alpine` bersih dengan *healthcheck*, menjalankan `npm run test:integration`, lalu memverifikasi idempotensi `npm run seed` dan `npm run seed:demo` masing-masing dua kali berturut-turut.
+2. **Tahap 2 (`integration-e2e`):** Menyalakan kontainer `postgres:16-alpine` bersih dengan *healthcheck*, menjalankan `npm run test:integration`, memverifikasi idempotensi `npm run seed` dan `npm run seed:demo` masing-masing dua kali berturut-turut, lalu mengeksekusi `npm run smoke`.
 
 ## Panduan Deployment (Supabase + Vercel)
 
 1. **Siapkan Database PostgreSQL di Supabase:** Buat proyek baru di Supabase, buka menu *Connect*, lalu salin *Connection String* jenis **Transaction Pooler** (port `6543`) agar hemat koneksi di lingkungan *serverless*.
 2. **Hubungkan Repositori GitHub ke Vercel:** Impor repositori ini di dasbor Vercel. Berkas `vercel.json` secara otomatis mengarahkan seluruh jalur ke titik masuk `api/index.js`, sementara `package.json` mengunci runtime pada `Node.js 22.x`.
 3. **Atur Environment Variables di Vercel:** Masukkan `NODE_ENV=production`, `POSTGRES_URL` (URL Transaction Pooler Supabase), `DB_POOL_MAX=2`, `DB_SYNC_ON_START=true`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN` (isi domain *frontend* produksi Anda atau `*` untuk uji publik), serta kredensial `SEED_ORGANIZER_*`.
-4. **Deploy dan Verifikasi Awal:** Setelah *deployment* berhasil, akses `GET https://<domain-anda>.vercel.app/api/health` untuk memicu sinkronisasi awal 5 tabel, lalu buka `/api-docs` guna memastikan Swagger UI memuat alamat server HTTPS produksi secara otomatis.
+4. **Deploy dan Verifikasi Otomatis:** Setelah *deployment* berhasil, jalankan `SMOKE_BASE_URL=https://<domain-anda>.vercel.app npm run smoke` (atau `node scripts/smokeTest.js https://<domain-anda>.vercel.app`) untuk memicu inisialisasi awal 5 tabel sekaligus memverifikasi 8 titik kesehatan, *security headers*, isolasi `draft`, dan Swagger UI HTTPS secara otomatis.
 5. **Jalankan Seeder Fondasi ke Database Produksi:** Dari terminal lokal dengan `NODE_ENV=production` dan `POSTGRES_URL` mengarah ke Supabase, jalankan `npm run seed` satu kali untuk membentuk akun `organizer` dan 6 kategori baku.
 6. **Optimasi Pasca-Inisialisasi:** Setelah seluruh tabel terbentuk stabil di Supabase, Anda dapat mengubah `DB_SYNC_ON_START=false` pada pengaturan Vercel agar *cold start* berikutnya melewati kueri sinkronisasi skema.
 

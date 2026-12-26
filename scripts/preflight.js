@@ -20,6 +20,7 @@ const REQUIRED_FILES = [
   "package-lock.json",
   "README.md",
   ".github/workflows/ci.yml",
+  "scripts/smokeTest.js",
   "postman/EventFlow.postman_collection.json",
   "postman/EventFlow.local.postman_environment.json",
   "postman/EventFlow.production.postman_environment.json",

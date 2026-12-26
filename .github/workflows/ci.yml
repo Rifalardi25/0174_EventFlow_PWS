@@ -104,3 +104,6 @@ jobs:
           npm run seed
           npm run seed:demo
           npm run seed:demo
+
+      - name: Run live smoke test against local server
+        run: npm run smoke
