@@ -6,6 +6,13 @@ const connectDatabase = require("./config/db");
 const apiRoutes = require("./routes");
 const { sendSuccess } = require("./utils/response");
 const {
+  buildCorsOptions,
+  requestIdMiddleware,
+  securityHeaders,
+  createRateLimiter,
+  parsePositiveIntEnv,
+} = require("./middlewares/security");
+const {
   notFoundHandler,
   errorHandler,
 } = require("./middlewares/errorHandler");
@@ -26,8 +33,19 @@ function ensureDatabaseReady() {
   return dbReadyPromise;
 }
 
+const apiRateLimiter = createRateLimiter({
+  windowMs: parsePositiveIntEnv("API_RATE_LIMIT_WINDOW_MS", 15 * 60 * 1000),
+  max: parsePositiveIntEnv("API_RATE_LIMIT_MAX", 200),
+  message:
+    "Batas permintaan API tercapai untuk sementara waktu, silakan coba beberapa saat lagi",
+});
+
 app.disable("x-powered-by");
-app.use(cors());
+app.set("trust proxy", 1);
+
+app.use(requestIdMiddleware);
+app.use(securityHeaders);
+app.use(cors(buildCorsOptions()));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
@@ -42,6 +60,8 @@ app.get("/", (req, res) => {
     },
   });
 });
+
+app.use("/api", apiRateLimiter);
 
 app.use("/api", async (req, res, next) => {
   try {

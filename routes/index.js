@@ -5,6 +5,7 @@ const eventRoutes = require("./eventRoutes");
 const registrationRoutes = require("./registrationRoutes");
 const userRoutes = require("./userRoutes");
 const dashboardRoutes = require("./dashboardRoutes");
+const { noStoreCache } = require("../middlewares/security");
 const { sendSuccess } = require("../utils/response");
 
 const router = express.Router();
@@ -21,11 +22,11 @@ router.get("/health", (req, res) => {
   });
 });
 
-router.use("/auth", authRoutes);
+router.use("/auth", noStoreCache, authRoutes);
 router.use("/categories", categoryRoutes);
 router.use("/events", eventRoutes);
-router.use("/registrations", registrationRoutes);
-router.use("/users", userRoutes);
-router.use("/dashboard", dashboardRoutes);
+router.use("/registrations", noStoreCache, registrationRoutes);
+router.use("/users", noStoreCache, userRoutes);
+router.use("/dashboard", noStoreCache, dashboardRoutes);
 
 module.exports = router;
