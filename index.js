@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const connectDatabase = require("./config/db");
 const apiRoutes = require("./routes");
+const docsRoutes = require("./routes/docsRoutes");
 const { sendSuccess } = require("./utils/response");
 const {
   buildCorsOptions,
@@ -57,9 +58,13 @@ app.get("/", (req, res) => {
       service: "EventFlow API",
       version: "1.0.0",
       health: "/api/health",
+      docs: "/api-docs",
+      openapi: "/api-docs.json",
     },
   });
 });
+
+app.use(docsRoutes);
 
 app.use("/api", apiRateLimiter);
 
