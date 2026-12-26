@@ -3,6 +3,9 @@ const systemAndAuthPaths = require("./paths/systemAndAuth");
 const categoryPaths = require("./paths/categories");
 const eventPaths = require("./paths/events");
 const announcementPaths = require("./paths/announcements");
+const registrationPaths = require("./paths/registrations");
+const userPaths = require("./paths/users");
+const dashboardPaths = require("./paths/dashboard");
 
 function buildOpenApiSpec(serverUrl) {
   const servers = [];
@@ -52,12 +55,30 @@ function buildOpenApiSpec(serverUrl) {
         description:
           "Pengumuman resmi per event dengan prioritas penyematan (pinned)",
       },
+      {
+        name: "Registrations",
+        description:
+          "Pendaftaran tiket transaksional anti-overbooking, riwayat tiket, daftar pendaftar, pembatalan, dan check-in",
+      },
+      {
+        name: "Users",
+        description:
+          "Manajemen profil mandiri, pergantian password dengan revokasi sesi, daftar akun, dan kontrol status aktif",
+      },
+      {
+        name: "Dashboard",
+        description:
+          "Ringkasan metrik lintas event dan analitik mendalam khusus organizer",
+      },
     ],
     paths: {
       ...systemAndAuthPaths,
       ...categoryPaths,
       ...eventPaths,
       ...announcementPaths,
+      ...registrationPaths,
+      ...userPaths,
+      ...dashboardPaths,
     },
     components,
   };
