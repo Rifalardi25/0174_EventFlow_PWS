@@ -1,7 +1,7 @@
 {
   "name": "lastproject_pws_eventflow",
   "version": "1.0.0",
-  "description": "",
+  "description": "EventFlow REST API - Sistem manajemen kegiatan kampus berbasis Express, Sequelize, dan PostgreSQL",
   "main": "index.js",
   "scripts": {
     "test": "node --test \"tests/unit/**/*.test.js\" \"tests/contract/**/*.test.js\"",
@@ -30,5 +30,8 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

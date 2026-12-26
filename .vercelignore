@@ -1,0 +1,7 @@
+tests
+.env
+.env.local
+.env.*.local
+.git
+npm-debug.log*
+.DS_Store
