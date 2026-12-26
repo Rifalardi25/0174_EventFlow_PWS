@@ -217,11 +217,12 @@ Seluruh rangkaian pengujian dibangun menggunakan `node:test` dan `node:assert/st
 
 | Perintah | Cakupan Pengujian | Membutuhkan Database |
 | :--- | :--- | :--- |
-| `npm test` | Seluruh *unit test* dan *contract test* (31 pengujian: keamanan, validator, *serverless*, OpenAPI, Postman) | Tidak |
+| `npm test` | Seluruh *unit test* dan *contract test* (34 pengujian: keamanan, validator, *serverless*, OpenAPI, Postman, *preflight*) | Tidak |
 | `npm run test:unit` | Uji unit `middlewares/security`, `utils/validator`, `utils/appError`, dan konfigurasi Vercel | Tidak |
 | `npm run test:contract` | Audit paritas dua arah 37 rute Express terhadap OpenAPI 3.0.3 dan Postman Collection | Tidak |
 | `npm run test:integration` | Uji E2E lintas modul termasuk perebutan kuota paralel dan revokasi token (13 pengujian) | Ya |
-| `npm run test:all` | Eksekusi menyeluruh seluruh 44 pengujian dalam 7 *suite* secara berurutan | Ya |
+| `npm run test:all` | Eksekusi menyeluruh seluruh 47 pengujian dalam 8 *suite* secara berurutan | Ya |
+| `npm run check:preflight` | Audit sintaksis seluruh berkas `.js`, bebas UTF-8 BOM, `.gitignore`, kebersihan rahasia, dan paritas `README.md` | Tidak |
 
 ## Pengujian Manual dengan Postman
 
@@ -229,6 +230,13 @@ Seluruh rangkaian pengujian dibangun menggunakan `node:test` dan `node:assert/st
 2. Impor salah satu berkas lingkungan sesuai target pengujian: `postman/EventFlow.local.postman_environment.json` untuk server lokal atau `postman/EventFlow.production.postman_environment.json` untuk server Vercel, lalu aktifkan *environment* tersebut di pojok kanan atas Postman.
 3. Sesuaikan `organizer_email` dan `organizer_password` jika berbeda dari nilai contoh, lalu jalankan permintaan **Login Organizer** dan **Login Participant** pada folder `02 - Auth`. Skrip otomatis akan mengisi `organizer_access_token` dan `participant_access_token` secara terpisah sehingga seluruh folder lain langsung siap dijalankan tanpa perlu *login* ulang.
 4. Saat membuat event melalui **Create Event (Organizer)**, *pre-request script* otomatis membentuk jadwal masa depan yang valid agar koleksi tetap dapat digunakan kapan saja.
+
+## Integrasi Berkelanjutan (GitHub Actions CI)
+
+Repositori ini dilengkapi alur kerja otomatis pada `.github/workflows/ci.yml` yang berjalan pada setiap *push* dan *pull request* ke cabang `main` (serta dapat dipicu manual lewat `workflow_dispatch`):
+
+1. **Tahap 1 (`preflight-and-unit`):** Memasang dependensi deterministik via `npm ci` pada Node.js 22, lalu menjalankan `npm run check:preflight` dan `npm test`.
+2. **Tahap 2 (`integration-e2e`):** Menyalakan kontainer `postgres:16-alpine` bersih dengan *healthcheck*, menjalankan `npm run test:integration`, lalu memverifikasi idempotensi `npm run seed` dan `npm run seed:demo` masing-masing dua kali berturut-turut.
 
 ## Panduan Deployment (Supabase + Vercel)
 

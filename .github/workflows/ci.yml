@@ -1,0 +1,106 @@
+name: EventFlow CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight-and-unit:
+    name: Preflight, Unit, dan Contract Tests
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      DB_USER: postgres
+      DB_PASS: postgres_ci_password
+      DB_DATABASE: eventflow_ci
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DIALECT: postgres
+      DB_SSL: "false"
+      JWT_ACCESS_SECRET: ci-access-secret-eventflow-testing-only-2026
+      JWT_REFRESH_SECRET: ci-refresh-secret-eventflow-testing-only-2026
+      CORS_ORIGIN: "*"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run preflight audit
+        run: npm run check:preflight
+
+      - name: Run unit and contract tests
+        run: npm test
+
+  integration-e2e:
+    name: Integration E2E dan Idempotensi Seeder (PostgreSQL 16)
+    needs: preflight-and-unit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: eventflow_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d eventflow_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      NODE_ENV: test
+      DB_USER: postgres
+      DB_PASS: postgres_ci_password
+      DB_DATABASE: eventflow_ci
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DIALECT: postgres
+      DB_SSL: "false"
+      JWT_ACCESS_SECRET: ci-access-secret-eventflow-testing-only-2026
+      JWT_REFRESH_SECRET: ci-refresh-secret-eventflow-testing-only-2026
+      JWT_ACCESS_EXPIRES: 15m
+      JWT_REFRESH_EXPIRES: 7d
+      SEED_ORGANIZER_NAME: CI Organizer EventFlow
+      SEED_ORGANIZER_EMAIL: ci.organizer@eventflow.id
+      SEED_ORGANIZER_PASSWORD: Organizer123!
+      CORS_ORIGIN: "*"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run E2E integration tests
+        run: npm run test:integration
+
+      - name: Verify idempotent production and demo seeders
+        run: |
+          npm run seed
+          npm run seed
+          npm run seed:demo
+          npm run seed:demo
