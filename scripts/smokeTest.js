@@ -172,7 +172,7 @@ async function runSmokeChecks(
       },
     ],
     [
-      "GET /api-docs.json (OpenAPI 3.0.3, 37 operasi, server origin dinamis)",
+      "GET /api-docs.json (OpenAPI 3.0.3, 38 operasi, server origin dinamis)",
       async () => {
         const res = await fetchWithTimeout(
           `${baseUrl}/api-docs.json`,
@@ -187,7 +187,7 @@ async function runSmokeChecks(
           (acc, [, item]) => acc + Object.keys(item || {}).length,
           0
         );
-        if (pathEntries.length !== 27 || operationCount !== 37) {
+        if (pathEntries.length !== 28 || operationCount !== 38) {
           throw new Error(
             `Jumlah path/operasi tidak sesuai (${pathEntries.length} path, ${operationCount} operasi)`
           );

@@ -1773,6 +1773,38 @@
           }
         }
       ]
+    },
+    {
+      "name": "09 - Assistant",
+      "item": [
+        {
+          "name": "Ask Assistant (Public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Ada kategori dan event apa saja yang sedang buka?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/assistant/ask",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "assistant",
+                "ask"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -6,6 +6,7 @@ const announcementPaths = require("./paths/announcements");
 const registrationPaths = require("./paths/registrations");
 const userPaths = require("./paths/users");
 const dashboardPaths = require("./paths/dashboard");
+const assistantPaths = require("./paths/assistant");
 
 function buildOpenApiSpec(serverUrl) {
   const servers = [];
@@ -28,7 +29,7 @@ function buildOpenApiSpec(serverUrl) {
       title: "EventFlow REST API",
       version: "1.0.0",
       description:
-        "REST API manajemen kegiatan kampus (EventFlow) dengan autentikasi JWT + rotasi refresh token, kontrol akses berbasis peran (RBAC), pendaftaran tiket transaksional anti-overbooking, pengumuman tersemat, manajemen akun, dan analitik dasbor organizer.",
+        "REST API manajemen kegiatan kampus (EventFlow) dengan autentikasi JWT + rotasi refresh token, kontrol akses berbasis peran (RBAC), pendaftaran tiket transaksional anti-overbooking, pengumuman tersemat, manajemen akun, analitik dasbor organizer, dan asisten AI Gemini.",
     },
     servers,
     tags: [
@@ -70,6 +71,11 @@ function buildOpenApiSpec(serverUrl) {
         description:
           "Ringkasan metrik lintas event dan analitik mendalam khusus organizer",
       },
+      {
+        name: "Assistant",
+        description:
+          "Asisten tanya jawab informasi kategori dan event publik berbasis Gemini AI",
+      },
     ],
     paths: {
       ...systemAndAuthPaths,
@@ -79,6 +85,7 @@ function buildOpenApiSpec(serverUrl) {
       ...registrationPaths,
       ...userPaths,
       ...dashboardPaths,
+      ...assistantPaths,
     },
     components,
   };

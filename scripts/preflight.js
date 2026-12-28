@@ -57,6 +57,7 @@ const IGNORED_PLACEHOLDERS = new Set([
   "ganti_dengan_secret_refresh_token_yang_berbeda",
   "ci-access-secret-eventflow-testing-only-2026",
   "ci-refresh-secret-eventflow-testing-only-2026",
+  "isi_dengan_api_key_google_ai_studio_anda",
 ]);
 
 function walkJsFiles(rootDir, currentDir = rootDir, acc = []) {
@@ -176,6 +177,7 @@ function runPreflightChecks(rootDir = DEFAULT_ROOT) {
     process.env.POSTGRES_URL,
     process.env.DATABASE_URL,
     process.env.SEED_ORGANIZER_PASSWORD,
+    process.env.GEMINI_API_KEY,
   ].filter(
     (val) =>
       typeof val === "string" &&

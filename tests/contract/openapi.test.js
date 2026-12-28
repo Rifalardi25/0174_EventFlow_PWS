@@ -18,6 +18,7 @@ const ROUTE_FILES = [
   ["routes/registrationRoutes.js", "/api/registrations"],
   ["routes/userRoutes.js", "/api/users"],
   ["routes/dashboardRoutes.js", "/api/dashboard"],
+  ["routes/assistantRoutes.js", "/api/assistant"],
 ];
 
 function resolvePointer(spec, pointer) {
@@ -169,7 +170,7 @@ describe("Kontrak HTTP root, Swagger UI, dan paritas spesifikasi OpenAPI 3.0.3",
     assert.deepEqual(missingPathParams, []);
   });
 
-  it("Memiliki paritas penuh dua arah antara seluruh 37 rute Express dan spesifikasi OpenAPI", () => {
+  it("Memiliki paritas penuh dua arah antara seluruh 38 rute Express dan spesifikasi OpenAPI", () => {
     const expressRoutes = collectExpressRoutes();
     const openApiRoutes = new Set();
     const usedTags = new Set();
@@ -187,8 +188,8 @@ describe("Kontrak HTTP root, Swagger UI, dan paritas spesifikasi OpenAPI 3.0.3",
       .map((t) => t.name)
       .filter((name) => !usedTags.has(name));
 
-    assert.equal(expressRoutes.size, 37);
-    assert.equal(openApiRoutes.size, 37);
+    assert.equal(expressRoutes.size, 38);
+    assert.equal(openApiRoutes.size, 38);
     assert.deepEqual(undocumented, []);
     assert.deepEqual(extraInSpec, []);
     assert.deepEqual(unusedTags, []);
@@ -224,4 +225,4 @@ describe("Kontrak HTTP root, Swagger UI, dan paritas spesifikasi OpenAPI 3.0.3",
       );
     }
   });
-});
+}); 

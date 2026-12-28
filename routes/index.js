@@ -5,6 +5,7 @@ const eventRoutes = require("./eventRoutes");
 const registrationRoutes = require("./registrationRoutes");
 const userRoutes = require("./userRoutes");
 const dashboardRoutes = require("./dashboardRoutes");
+const assistantRoutes = require("./assistantRoutes");
 const { noStoreCache } = require("../middlewares/security");
 const { sendSuccess } = require("../utils/response");
 
@@ -28,5 +29,6 @@ router.use("/events", eventRoutes);
 router.use("/registrations", noStoreCache, registrationRoutes);
 router.use("/users", noStoreCache, userRoutes);
 router.use("/dashboard", noStoreCache, dashboardRoutes);
+router.use("/assistant", noStoreCache, assistantRoutes);
 
 module.exports = router;

@@ -70,13 +70,13 @@ describe("Kontrak Postman Collection v2.1 dan berkas Environment EventFlow", () 
     readJsonWithoutBom(PROD_ENV_FILE);
   const allRequests = flattenRequests(collection.item);
 
-  it("Menggunakan skema Postman Collection v2.1.0, 8 folder domain, dan URL berbasis {{base_url}}", () => {
+  it("Menggunakan skema Postman Collection v2.1.0, 9 folder domain, dan URL berbasis {{base_url}}", () => {
     assert.equal(
       collection.info.schema,
       "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     );
-    assert.equal(collection.item.length, 8);
-    assert.equal(allRequests.length, 38);
+    assert.equal(collection.item.length, 9);
+    assert.equal(allRequests.length, 39);
 
     for (const item of allRequests) {
       assert.ok(
@@ -88,7 +88,7 @@ describe("Kontrak Postman Collection v2.1 dan berkas Environment EventFlow", () 
     }
   });
 
-  it("Memiliki paritas penuh dua arah terhadap seluruh 37 endpoint OpenAPI 3.0.3", () => {
+  it("Memiliki paritas penuh dua arah terhadap seluruh 38 endpoint OpenAPI 3.0.3", () => {
     const spec = buildOpenApiSpec("http://localhost:3000");
     const openApiRoutes = new Set();
 
@@ -113,8 +113,8 @@ describe("Kontrak Postman Collection v2.1 dan berkas Environment EventFlow", () 
       (route) => !openApiRoutes.has(route)
     );
 
-    assert.equal(openApiRoutes.size, 37);
-    assert.equal(postmanRoutes.size, 37);
+    assert.equal(openApiRoutes.size, 38);
+    assert.equal(postmanRoutes.size, 38);
     assert.deepEqual(missingInPostman, []);
     assert.deepEqual(extraInPostman, []);
   });

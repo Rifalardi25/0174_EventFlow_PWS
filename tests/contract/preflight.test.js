@@ -13,7 +13,7 @@ describe("Kontrak pra-rilis (preflight) dan alur kerja GitHub Actions CI", () =>
     assert.equal(result.ok, true, `Temuan preflight: ${result.issues.join("; ")}`);
     assert.deepEqual(result.issues, []);
     assert.ok(result.stats.jsFilesChecked >= 30);
-    assert.equal(result.stats.readmeEndpointsChecked, 37);
+    assert.equal(result.stats.readmeEndpointsChecked, 38);
     assert.ok(result.stats.readmeScriptsChecked >= 10);
   });
 

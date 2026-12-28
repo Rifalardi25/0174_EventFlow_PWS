@@ -212,6 +212,12 @@ Format respons standar seluruh API mengikuti amplop JSON `{ success, message, da
 | `GET` | `/api/dashboard/overview` | Organizer | Ringkasan lintas event, `published_quota`, rasio keterisian, *upcoming*, dan *top events* |
 | `GET` | `/api/dashboard/events/{id}/analytics` | Organizer Pemilik | Analitik mendalam per event, tren pendaftaran harian UTC, dan 5 *check-in* terbaru |
 
+### 9. Assistant (1 Endpoint)
+
+| Method | Path | Akses | Ringkasan |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/assistant/ask` | Publik | Asisten tanya jawab informasi kategori dan event publik berbasis Gemini AI dengan fallback database |
+
 ## Pengujian Otomatis (`node:test`)
 
 Seluruh rangkaian pengujian dibangun menggunakan `node:test` dan `node:assert/strict` bawaan Node.js 22 tanpa dependensi *test runner* eksternal:
